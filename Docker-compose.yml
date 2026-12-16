@@ -1,0 +1,72 @@
+services:
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    container_name: Frontend_Container
+    ports: ["3000:3000"]
+    command: npm run dev -- --host 0.0.0.0
+    restart: always
+    volumes:
+      - ./frontend:/app
+      - frontend_node_modules:/app/node_modules
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+    networks: ["app-networks"]
+  
+  backend:
+    build: ./backend
+    depends_on:
+      - mysql
+    container_name: Backend_Container
+    ports: ["3001:3001"]
+    command: npx -y nodemon -L index.js
+    restart: always
+    volumes:
+      - ./backend:/app
+      - backend_node_modules:/app/node_modules
+    environment:
+      DB_HOST: mysql
+      DB_USER: root
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_DATABASE: "ntc_db"
+      JWT_SECRET: ${JWT_SECRET}
+      CHOKIDAR_USEPOLLING: true
+    networks: ["app-networks"]
+  
+  phpmyadmin:
+    image: phpmyadmin
+    depends_on:
+      - mysql
+    container_name: PMA_Container
+    ports: ["8080:80"]
+    restart: always
+    environment:
+      PMA_HOST: mysql
+      PMA_USER: root
+      PMA_PASSWORD: ${DB_PASSWORD}
+    networks: ["app-networks"]
+
+  mysql:
+    image: mysql
+    container_name: MYSQL_Container
+    ports: ["3305:3307"]
+    restart: always
+    volumes:
+      - ./database:/docker-entrypoint-initdb.d
+      - mysql_data:/var/lib/mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD}
+      MYSQL_DATABASE: ntc_db
+    networks: ["app-networks"]
+
+networks:
+  app-networks:
+    driver: bridge
+
+
+volumes:
+  frontend_node_modules:
+  backend_node_modules:
+  mysql_data:
+

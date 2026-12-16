@@ -1,0 +1,15 @@
+# Dependencies / build
+node_modules/
+.nuxt/
+.output/
+
+# ความลับและรหัสผ่าน
+.env
+database/test-accounts.example.txt
+
+# ไฟล์ที่ผู้ใช้อัปโหลด (เก็บไว้เฉพาะโฟลเดอร์เปล่า)
+backend/uploads/*/*
+!backend/uploads/*/.gitkeep
+
+# repository แยกที่ clone มาจาก GitHub
+/ntc_69/
