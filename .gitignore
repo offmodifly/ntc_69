@@ -2,9 +2,12 @@
 node_modules/
 .nuxt/
 .output/
+*.log
 
-# ความลับและรหัสผ่าน
+# ความลับและรหัสผ่าน (ยกเว้นไฟล์ตัวอย่าง)
 .env
+.env.*
+!.env.example
 database/test-accounts.example.txt
 
 # ไฟล์ที่ผู้ใช้อัปโหลด (เก็บไว้เฉพาะโฟลเดอร์เปล่า)

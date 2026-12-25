@@ -1,16 +1,17 @@
-# FROM node:24
-# WORKDIR /app
-# COPY package*.json ./
-# RUN npm install
-# COPY . .
-# EXPOSE 3001
-# CMD [ "npx","-y","nodemon","-L","index.js" ]
+# Frontend (Nuxt) แบ่งเป็น 2 ช่วง
+#   dev  = ใช้ในเครื่อง (docker-compose.yml) แก้โค้ดแล้วหน้าเว็บเปลี่ยนทันที
+#   prod = ใช้บน Production (.gitlab-ci.yml) build เป็นเว็บจริง โหลดเร็วกว่า
 
-
-FROM node:24
+# ---------- dev ----------
+FROM node:24 AS dev
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+RUN npm ci
 COPY . .
 EXPOSE 3000
-CMD [ "npm","run","dev","--","--","host","0.0.0.0" ]
+CMD ["npm","run","dev","--","--host","0.0.0.0"]
+
+# ---------- prod ----------
+FROM dev AS prod
+RUN npm run build
+CMD ["node",".output/server/index.mjs"]

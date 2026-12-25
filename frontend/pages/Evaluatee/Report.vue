@@ -42,7 +42,7 @@
                 </v-card-text>
                 <v-row>
                     <v-col cols="12" md="4" v-for="commit in commits" :key="commit.id_commit">
-                        <v-img v-if="commit.signature" :src="`http://localhost:3001/uploads/signature/${commit.signature}`" height="80" ></v-img>
+                        <v-img v-if="commit.signature" :src="`${server}/uploads/signature/${commit.signature}`" height="80" ></v-img>
                         <div v-else class="text-emphasis-medium">รอ {{ commit.level_commit }} แนบ</div>
                         <v-divider class="my-2"></v-divider>
                         <div class="text-center">{{ commit.fname }} {{ commit.lname }}</div>
@@ -67,7 +67,7 @@
 
 <script setup lang="ts">
 import axios from 'axios';
-import { api, eva } from '~/API/base';
+import { api, eva, server } from '~/API/base';
 
 const user = ref<any>({})
 const topics =ref<any>([])

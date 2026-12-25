@@ -6,12 +6,16 @@ const fileUp = require('express-fileupload')
 const app = express()
 
 app.use(cors({
-    origin:"http://localhost:3000",
+    // เว็บที่อนุญาตให้เรียก API (ตั้งใน CORS_ORIGIN, หลายค่าคั่นด้วย ,)
+    origin:(process.env.CORS_ORIGIN || "http://localhost:3000").split(","),
     credentials:true
 }))
 app.use(express.json())
 app.use(fileUp())
 app.use('/uploads',express.static(path.join(__dirname,'./uploads')))
+
+// ให้ GitLab CI เช็คว่า backend ทำงานแล้ว (ดู .gitlab-ci.yml)
+app.get('/health',(req,res)=> res.json({status:"ok"}))
 
 //----------------------------------------------------------global-api-----------------------------------------------------------------------------\\
 

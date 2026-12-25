@@ -1,11 +1,14 @@
+# ===== ใช้รันในเครื่องนักพัฒนา (build จากโค้ด แก้โค้ดแล้วเห็นผลทันที) =====
+# วิธีใช้: คัดลอก .env.example เป็น .env แล้วสั่ง  docker compose up -d --build
 services:
   frontend:
-    build: ./frontend
+    build:
+      context: ./frontend
+      target: dev
+    container_name: ntc69_frontend
     depends_on:
       - backend
-    container_name: Frontend_Container
     ports: ["3000:3000"]
-    command: npm run dev -- --host 0.0.0.0
     restart: always
     volumes:
       - ./frontend:/app
@@ -13,12 +16,12 @@ services:
     environment:
       - CHOKIDAR_USEPOLLING=true
     networks: ["app-networks"]
-  
+
   backend:
     build: ./backend
+    container_name: ntc69_backend
     depends_on:
       - mysql
-    container_name: Backend_Container
     ports: ["3001:3001"]
     command: npx -y nodemon -L index.js
     restart: always
@@ -31,14 +34,15 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_DATABASE: "ntc_db"
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGIN: "http://localhost:3000"
       CHOKIDAR_USEPOLLING: true
     networks: ["app-networks"]
-  
+
   phpmyadmin:
     image: phpmyadmin
     depends_on:
       - mysql
-    container_name: PMA_Container
+    container_name: ntc69_pma
     ports: ["8080:80"]
     restart: always
     environment:
@@ -49,8 +53,8 @@ services:
 
   mysql:
     image: mysql
-    container_name: MYSQL_Container
-    ports: ["3305:3307"]
+    container_name: ntc69_mysql
+    ports: ["3305:3306"]
     restart: always
     volumes:
       - ./database:/docker-entrypoint-initdb.d
@@ -64,9 +68,7 @@ networks:
   app-networks:
     driver: bridge
 
-
 volumes:
   frontend_node_modules:
   backend_node_modules:
   mysql_data:
-

@@ -1,0 +1,54 @@
+# ===== CI/CD แบบเดียวกับโปรเจกต์ pes =====
+# GitLab Runner แบบ shell (tag: deploy) ติดตั้งอยู่บนเครื่อง Production
+# ขั้นตอน: 1. เตรียมโฟลเดอร์  2. ตรวจว่า build ผ่าน  3. build และรันบน Production แล้วเช็คว่าเว็บเปิดได้
+# ต้องตั้งตัวแปรใน GitLab > Settings > CI/CD > Variables: DB_PASSWORD, JWT_SECRET (ดู DEPLOY.md)
+stages:
+  - prepare
+  - verify
+  - deploy
+
+default:
+  tags: [deploy]
+
+# 1. คืนสิทธิ์ไฟล์ให้ Runner (ไฟล์ที่ container สร้างไว้รอบก่อนอาจเป็นของ root)
+prepare-runner-workspace:
+  stage: prepare
+  variables:
+    GIT_STRATEGY: none
+  script:
+    - docker run --rm -e RUNNER_UID="$(id -u)" -e RUNNER_GID="$(id -g)" -v "$CI_PROJECT_DIR:/workspace" alpine:3.20 sh -c 'chown -R "$RUNNER_UID:$RUNNER_GID" /workspace'
+
+# 2. ตรวจว่าโค้ด build ผ่าน ถ้าไม่ผ่านจะไม่ deploy
+frontend-build:
+  stage: verify
+  script:
+    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -v "$CI_PROJECT_DIR/frontend:/app" -w /app node:24-alpine sh -c 'npm ci && npm run build'
+
+backend-dependencies:
+  stage: verify
+  script:
+    - docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e npm_config_cache=/tmp/npm-cache -v "$CI_PROJECT_DIR/backend:/app" -w /app node:24-alpine npm ci
+
+# 3. build และรันบน Production (เฉพาะ branch main)
+deploy:
+  stage: deploy
+  environment:
+    name: production
+    url: http://10.20.30.102:3000
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'
+  script:
+    - docker compose -p ntc69 -f docker-compose.deploy.yml up -d --build --remove-orphans
+    # รอให้ backend และหน้าเว็บตอบกลับ (สูงสุด 60 รอบ x 3 วินาที)
+    - |
+      for attempt in $(seq 1 60); do
+        if curl --silent --fail http://127.0.0.1:3001/health >/dev/null &&
+           curl --silent --fail http://127.0.0.1:3000/ >/dev/null; then
+          echo "Deploy สำเร็จ เปิดเว็บได้ที่พอร์ต 3000"
+          exit 0
+        fi
+        sleep 3
+      done
+      docker compose -p ntc69 -f docker-compose.deploy.yml ps
+      docker compose -p ntc69 -f docker-compose.deploy.yml logs --no-color --tail 100
+      exit 1
